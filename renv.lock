@@ -5451,7 +5451,7 @@
     },
     "ofceweb": {
       "Package": "ofceweb",
-      "Version": "1.0.6",
+      "Version": "1.1.1",
       "Source": "GitHub",
       "Type": "Package",
       "Title": "Tous les outils pour le fonctionnement du web OFCE",
@@ -5491,6 +5491,7 @@
         "rprojroot",
         "servr",
         "staticryptR",
+        "stringi",
         "stringr",
         "systemfonts",
         "tibble",
@@ -5520,7 +5521,7 @@
       "RemoteUsername": "ofceweb",
       "RemoteRepo": "ofceweb",
       "RemoteRef": "main",
-      "RemoteSha": "48f59d589f454835638e03c64fb425e923f1b237"
+      "RemoteSha": "5726b29b71c262196d3bf0e90216f7039ca0f8c7"
     },
     "officer": {
       "Package": "officer",
