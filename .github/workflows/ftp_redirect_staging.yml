@@ -1,4 +1,4 @@
-name: WP staging — redirection stable SSH
+name: WP staging — redirection stable FTP
 
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout site-staging-redirect branch
@@ -19,13 +19,32 @@ jobs:
           ref: site-staging-redirect
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publication par SSH (staging redirect)
-        uses: ofceweb/ssh-deploy@v1
+      - name: Configure git identity
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: FTP deploy (staging redirect)
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
+          server:   ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.STAGING_USER }}
-          ssh-key: ${{ secrets.STAGING_SSH_KEY }}
+          password: ${{ secrets.STAGING_PASSWORD }}
+          port: 21
           local-dir: ./
           server-dir: ${{ vars.FTP_STAGING_REDIRECT_DIR }}
+          dangerous-clean-slate: false
           exclude: |
-            .git*
-            node_modules/
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+
+      - name: Commit FTP state back to site-staging-redirect
+        run: |
+          git add .ftp-deploy-sync-state.json
+          if git diff --staged --quiet; then
+            echo "No FTP state changes"
+          else
+            git commit -m "ftp state ${{ github.run_id }}"
+            git push
+          fi

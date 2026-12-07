@@ -1,4 +1,4 @@
-name: SSH deploy WP from site-deploy branch
+name: FTP deploy WP from site-deploy branch
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
 
     env:
       STATICRYPT_PASSWORD: ${{ secrets.STATICRYPT_PASSWORD }}
@@ -19,6 +19,11 @@ jobs:
         with:
           ref: site-deploy
           token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git identity
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - name: Vérification anti-collision (numéro de WP déjà publié par un autre dépôt)
         run: |
@@ -48,15 +53,29 @@ jobs:
           fi
           echo "Propriété confirmée pour ${{ github.repository }}."
 
-      - name: Publication par SSH
-        uses: ofceweb/ssh-deploy@v1
+      - name: FTP deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
+          server:   ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.WP_USER }}
-          ssh-key: ${{ secrets.WP_SSH_KEY }}
+          password: ${{ secrets.WP_PASSWORD }}
+          port: 21
           local-dir: ./
           server-dir: ${{ vars.FTP_SERVER_DIR }}
+          dangerous-clean-slate: false
           exclude: |
-            .git*
-            node_modules/
-            /CNAME
-            /robots.txt
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            CNAME
+            robots.txt
+
+      - name: Commit FTP state back to site-deploy
+        run: |
+          git add .ftp-deploy-sync-state.json
+          if git diff --staged --quiet; then
+            echo "No FTP state changes"
+          else
+            git commit -m "ftp state ${{ github.run_id }}"
+            git push
+          fi
